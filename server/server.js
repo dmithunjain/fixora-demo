@@ -1,5 +1,9 @@
 require('dotenv').config();
 
+if (process.env.VERCEL && !process.env.DB_PATH) {
+  process.env.DB_PATH = '/tmp/fixora.db';
+}
+
 const express = require('express');
 const cors = require('cors');
 const fs = require('fs');

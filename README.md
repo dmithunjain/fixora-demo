@@ -119,9 +119,7 @@ Fixora-Model/
 │       └── fixora.db             # generated database (plus -wal/-shm sidecars)
 ├── scripts/
 │   └── smoke.js                  # isolated API smoke suite
-├── api/
-│   └── index.js                  # Vercel serverless entry for the Express API
-├── vercel.json                   # Vercel build, output, function, and SPA rewrite config
+├── vercel.json                   # Vercel Services routing for client and server
 ├── .gitignore
 ├── package.json
 └── README.md
@@ -180,16 +178,23 @@ npm run db:reset    # delete and reseed the demo database on next start
 npm run smoke       # run the isolated API smoke suite
 ```
 
-### Vercel deployment
+### Vercel deployment (services)
 
-The repository includes Vercel configuration in the root `package.json` and `vercel.json`, plus `api/index.js` for the Express API. Vercel serves the built client from `client/dist` and routes `/api/*` to the serverless function.
+The project uses Vercel Services with two services:
+
+- `client`: root `client`, Vite framework, public at `/`.
+- `server`: root `server`, Express framework with `server.js` entrypoint, public at `/api` through a rewrite.
+
+`vercel.json` routes `/api/(.*)` to `server` and everything else to `client`. The client calls `/api` relative to its own origin, so no API URL environment variable is required. There are no service bindings: the client is a static browser application, and Vercel bindings only resolve inside server-side functions. The server also does not call the client. If you want the API fully private, add a server-side frontend/BFF function that binds `server` and has the client call that function instead; that is a different architecture.
+
+Install and build each service from its own root. Do not add top-level `buildCommand`, `installCommand`, `outputDirectory`, or `functions` keys in services mode. Run `vercel dev --local` from the repository root to run both services locally with routing.
 
 1. Push a branch to GitHub.
-2. Import the repository in Vercel. The install command installs the root, server, and client dependencies; the build command runs `npm run build`; the output directory is `client/dist`.
+2. Import the repository in Vercel as a single project.
 3. Add `JWT_SECRET` and optionally `JWT_EXPIRE` in Vercel environment variables. Do not use the demo default secret for a public deployment.
 4. Use Node.js 24, which provides the built-in `node:sqlite` module used by the API.
 
-The serverless API uses SQLite at `/tmp/fixora.db` on Vercel. `/tmp` is temporary per function instance, so demo data can be reseeded on cold starts and is not durable across instances or deployments. This is suitable for a demo only; for persistent bookings, payments, and wallets, use a managed Postgres/MySQL database and update the data layer. The function seeds the demo data when the `users` table is empty.
+The API service writes SQLite to `/tmp/fixora.db` on Vercel. `/tmp` is temporary per function instance, so demo data can be reseeded on cold starts and is not durable across instances or deployments. This is suitable for a demo only; for persistent bookings, payments, and wallets, use a managed Postgres/MySQL database and update the data layer. The API seeds the demo data when the `users` table is empty.
 
 ### Database reset
 
